@@ -7,7 +7,7 @@
 var fs = require('fs');
 var path = require('path');
 
-var VERSION = '0.1.0';
+var VERSION = '0.1.1';
 var DEFAULT_IDS = ['3537:1040'];   // GameSir receiver in XInput mode
 var MAX_IDS = 16;
 var ID_RE = /^[0-9a-f]{4}:[0-9a-f]{4}$/;

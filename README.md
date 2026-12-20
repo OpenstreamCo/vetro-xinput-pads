@@ -49,6 +49,7 @@ and the test below, and has not been installed through Vetro's dashboard yet.
 
 ```
 node test/smoke.js                                          # the Shard's lifecycle against a fake Vetro
+node --test test/tv.test.cjs                                # tv.sh against a fake /sys (Linux or WSL: needs sh)
 node <vetro>/app/scripts/vetro-plugin.cjs check xinput-pads
 node <vetro>/app/scripts/vetro-plugin.cjs pack xinput-pads  # xinput-pads-<version>.vplugin
 ```

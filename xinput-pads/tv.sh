@@ -15,7 +15,10 @@
 set -u
 mode=${1:-check}
 [ $# -gt 0 ] && shift
-X=/sys/bus/usb/drivers/xpad
+# Tests point VETRO_XPAD_ROOT at a fake /sys; on the TV it is empty.
+R=${VETRO_XPAD_ROOT:-}
+X=$R/sys/bus/usb/drivers/xpad
+D=$R/sys/bus/usb/devices
 IDS=""
 for a in "$@"; do
   case $a in
@@ -34,7 +37,7 @@ ours() { for x in $IDS; do [ "$x" = "$1" ] && return 0; done; return 1; }
 
 load() {
   [ -d $X ] && return 0
-  modprobe xpad 2>/dev/null || insmod "/lib/modules/$(uname -r)/kernel/drivers/input/joystick/xpad.ko" 2>/dev/null
+  modprobe xpad 2>/dev/null || insmod "$R/lib/modules/$(uname -r)/kernel/drivers/input/joystick/xpad.ko" 2>/dev/null
   [ -d $X ] && did "loaded the xpad module"
 }
 
@@ -43,7 +46,7 @@ state() {
   for id in $IDS; do
     if registered "$id"; then printf 'id\t%s\tregistered\n' "$id"; else printf 'id\t%s\tabsent\n' "$id"; fi
   done
-  for i in /sys/bus/usb/devices/*:*; do
+  for i in $D/*:*; do
     [ -f "$i/bInterfaceClass" ] || continue
     d=${i%%:*}
     v=$(cat "$d/idVendor" 2>/dev/null) || continue
@@ -56,8 +59,8 @@ state() {
     for x in $IDS; do [ "$v" = "${x%:*}" ] && show=1; done
     [ $show = 1 ] || continue
     ev=-; name=-
-    for e in "$i"/input/input*/event* "$i"/*/input/input*/event*; do [ -e "$e" ] && ev=$(basename "$e") && name=$(cat "${e%/*}/name" 2>/dev/null | tr '\t\n' '  '); done
-    prod=$(cat "$d/product" 2>/dev/null | tr '\t\n' '  ')
+    for e in "$i"/input/input*/event* "$i"/*/input/input*/event*; do [ -e "$e" ] && ev=$(basename "$e") && name=$(cat "${e%/*}/name" 2>/dev/null | tr '\t\n' '  ' | sed 's/ *$//'); done
+    prod=$(cat "$d/product" 2>/dev/null | tr '\t\n' '  ' | sed 's/ *$//')
     printf 'iface\t%s\t%s:%s\t%s/%s/%s\t%s\t%s\t%s\t%s\n' "${i##*/}" "$v" "$p" \
       "$(cat "$i/bInterfaceClass")" "$(cat "$i/bInterfaceSubClass")" "$(cat "$i/bInterfaceProtocol")" "$drv" "$ev" "${prod:--}" "${name:--}"
   done
@@ -69,7 +72,7 @@ state() {
 strays() {
   for i in $X/*:*; do
     [ -L "$i" ] || continue
-    n=${i##*/}; d=/sys/bus/usb/devices/${n%%:*}
+    n=${i##*/}; d=$D/${n%%:*}
     ours "$(cat "$d/idVendor"):$(cat "$d/idProduct")" || continue
     [ "$(cat "$i/bInterfaceSubClass")/$(cat "$i/bInterfaceProtocol")" = 5d/01 ] && continue
     pad=0
@@ -103,7 +106,7 @@ case $mode in
     done
     for i in $X/*:*; do
       [ -L "$i" ] || continue
-      n=${i##*/}; d=/sys/bus/usb/devices/${n%%:*}
+      n=${i##*/}; d=$D/${n%%:*}
       ours "$(cat "$d/idVendor"):$(cat "$d/idProduct")" || continue
       echo "$n" > $X/unbind 2>/dev/null && did "released $n"
     done
