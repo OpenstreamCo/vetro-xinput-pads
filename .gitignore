@@ -1,0 +1,3 @@
+*.vplugin
+node_modules/
+config.json

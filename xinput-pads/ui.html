@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XInput pads</title>
+<style>
+  :root { --muted: #6b7280; --line: rgba(127,127,127,.25); --ok: #15803d; --warn: #b45309; --bad: #b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --muted: #9ca3af; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; } }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 16px; max-width: 860px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  code { font: 13px ui-monospace, Consolas, monospace; }
+  button { font: inherit; padding: 4px 12px; cursor: pointer; }
+  input { font: 14px ui-monospace, Consolas, monospace; padding: 4px 8px; width: 9em; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  #error { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>XInput pads</h1>
+<p class="muted">Gives the TV's <code>xpad</code> driver the controllers in XInput mode that it doesn't know by their USB id,
+so they work as Xbox 360 pads: analog triggers, D-pad, Guide and rumble. Given again after every TV restart; switching the
+Shard off takes them back.</p>
+<p id="summary">Reading the TV…</p>
+<p id="error" class="bad" role="alert"></p>
+
+<h2>Controllers on the TV</h2>
+<table>
+  <thead><tr><th>USB id</th><th>What it is</th><th>Interface</th><th>Driver</th><th>Input</th></tr></thead>
+  <tbody id="ifaces"><tr><td colspan="5" class="muted">…</td></tr></tbody>
+</table>
+<p class="muted">Turn the controller on in XInput mode: the receiver then shows up with its XInput id and the driver
+<code>xpad</code>. In other modes it has another id and stays with its own driver.</p>
+
+<h2>Ids given to xpad</h2>
+<table>
+  <thead><tr><th>USB id</th><th>State</th><th></th></tr></thead>
+  <tbody id="ids"></tbody>
+</table>
+<p>
+  <label for="newid">Add an id</label>
+  <input id="newid" placeholder="3537:1040" maxlength="9" autocomplete="off" spellcheck="false">
+  <button id="add" type="button">Add</button>
+  <span class="muted">vendor:product in hex, as the table above shows it.</span>
+</p>
+
+<h2>Last changes</h2>
+<ul id="did"><li class="muted">None yet.</li></ul>
+
+<script>
+(function () {
+  var KNOWN = { '3537:1040': 'GameSir receiver, XInput mode', '3537:1041': 'GameSir receiver, HID mode' };
+  var configured = [];
+  function el(id) { return document.getElementById(id); }
+  function text(s) { return document.createTextNode(s == null ? '' : String(s)); }
+  function cell(row, content, cls) {
+    var td = document.createElement('td');
+    if (cls) td.className = cls;
+    if (content && content.nodeType) td.appendChild(content); else td.appendChild(text(content));
+    row.appendChild(td);
+    return td;
+  }
+  function code(s) { var c = document.createElement('code'); c.appendChild(text(s)); return c; }
+
+  function render(s) {
+    el('error').textContent = s.error || '';
+    configured = s.configured || [];
+    var pads = (s.ifaces || []).filter(function (f) { return f.driver === 'xpad' && f.event; }).length;
+    el('summary').textContent = (s.running ? 'On. ' : 'Off: the ids are not given to xpad. ') +
+      (s.xpad === null ? '' : s.xpad ? 'xpad driver loaded. ' : 'This TV has no xpad driver. ') +
+      pads + (pads === 1 ? ' pad' : ' pads') + ' working through xpad.' +
+      (s.at ? ' Checked ' + new Date(s.at).toLocaleTimeString() + '.' : '');
+
+    var body = el('ifaces');
+    body.innerHTML = '';
+    if (!s.ifaces || !s.ifaces.length) {
+      var r0 = document.createElement('tr');
+      cell(r0, 'No controller of these makers is plugged in.', 'muted').colSpan = 5;
+      body.appendChild(r0);
+    }
+    (s.ifaces || []).forEach(function (f) {
+      var r = document.createElement('tr');
+      cell(r, code(f.id));
+      cell(r, (KNOWN[f.id] || f.product || '-') + (f.input && f.input !== f.product ? ' (' + f.input + ')' : ''));
+      cell(r, code(f.name + ' ' + f.kind));
+      cell(r, f.driver || 'none', f.driver === 'xpad' ? 'ok' : f.driver ? '' : 'warn');
+      cell(r, f.event || '-');
+      body.appendChild(r);
+    });
+
+    var ids = el('ids');
+    ids.innerHTML = '';
+    var states = {};
+    (s.ids || []).forEach(function (x) { states[x.id] = x.registered; });
+    configured.forEach(function (id) {
+      var r = document.createElement('tr');
+      cell(r, code(id));
+      var st = states[id];
+      cell(r, st ? 'given to xpad' : s.running ? 'not given yet' : 'not given (Shard off)', st ? 'ok' : 'warn');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Remove';
+      b.setAttribute('aria-label', 'Remove ' + id);
+      b.onclick = function () { save(configured.filter(function (x) { return x !== id; })); };
+      cell(r, b);
+      ids.appendChild(r);
+    });
+    if (!configured.length) {
+      var r1 = document.createElement('tr');
+      cell(r1, 'No ids: the Shard does nothing.', 'muted').colSpan = 3;
+      ids.appendChild(r1);
+    }
+
+    var did = el('did');
+    did.innerHTML = '';
+    (s.did && s.did.length ? s.did : ['None yet.']).forEach(function (d) {
+      var li = document.createElement('li');
+      li.appendChild(text(d));
+      did.appendChild(li);
+    });
+  }
+
+  function load() {
+    fetch('state').then(function (r) { return r.json(); }).then(render)
+      .catch(function (e) { el('error').textContent = 'Could not read the state: ' + e.message; });
+  }
+
+  function save(list) {
+    fetch('ids', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: list }) })
+      .then(function (r) { return r.json(); })
+      .then(function (s) { if (s.configured) render(s); else el('error').textContent = s.error || 'Not saved'; })
+      .catch(function (e) { el('error').textContent = 'Not saved: ' + e.message; });
+  }
+
+  el('add').onclick = function () {
+    var v = el('newid').value.trim().toLowerCase();
+    if (!/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(v)) { el('error').textContent = 'Write the id as vendor:product in hex, for example 3537:1040.'; return; }
+    if (configured.indexOf(v) < 0) save(configured.concat([v]));
+    el('newid').value = '';
+  };
+  el('newid').onkeydown = function (e) { if (e.key === 'Enter') el('add').onclick(); };
+  load();
+  setInterval(load, 10000);
+})();
+</script>
+</body>
+</html>
