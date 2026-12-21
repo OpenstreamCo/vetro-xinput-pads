@@ -38,7 +38,7 @@ The commands it runs as root are listed in [`xinput-pads/README.md`](xinput-pads
 
 ## Tested on
 
-Samsung TV, Tizen 9.0 (firmware T-KSU2ECDEUC-0090, kernel 5.4.77, armv7l), Vetro 0.7.5, GameSir T4 Lite receiver:
+Samsung TU55CU7105KXXC (Crystal UHD CU7105, 55", 2023), Tizen 9.0 (firmware T-KSU2ECDEUC-0090, kernel 5.4.77, armv7l), Vetro 0.7.5, GameSir T4 Lite receiver:
 
 - in XInput mode `xpad` takes interface 0 (`ff/5d/01`) as "Generic X-Box pad" with force feedback; interfaces 1 and 2
   (HID) stay with `usbhid`; no extra pads;

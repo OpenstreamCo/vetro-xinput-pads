@@ -61,7 +61,7 @@ away at the next restart, as the ids in `new_id` do.
 
 ## Tested
 
-**On a TV:** a Samsung TV with Tizen 9.0 (firmware T-KSU2ECDEUC-0090, kernel 5.4.77, armv7l), Vetro 0.7.5, and a
+**On a TV:** a Samsung TU55CU7105KXXC (Crystal UHD CU7105, 55", 2023) on Tizen 9.0 (firmware T-KSU2ECDEUC-0090, kernel 5.4.77, armv7l), Vetro 0.7.5, and a
 GameSir T4 Lite with its 2.4 GHz receiver. Version 0.1.1's `tv.sh apply 3537:1040`, run by hand as root over SSH:
 
 - before: the receiver in XInput mode had no driver;
