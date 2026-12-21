@@ -7,7 +7,7 @@
 var fs = require('fs');
 var path = require('path');
 
-var VERSION = '0.1.1';
+var VERSION = '0.1.2';
 var DEFAULT_IDS = ['3537:1040'];   // GameSir receiver in XInput mode
 var MAX_IDS = 16;
 var ID_RE = /^[0-9a-f]{4}:[0-9a-f]{4}$/;
@@ -41,7 +41,8 @@ module.exports = function (ctx) {
         String(text || '').split('\n').forEach(function (line) {
             var f = line.replace(/\r$/, '').split('\t');
             if (f[0] === 'xpad') o.xpad = f[1] === 'loaded';
-            else if (f[0] === 'id' && f.length >= 3) o.ids.push({ id: f[1], registered: f[2] === 'registered' });
+            // added: given by this Shard; builtin: xpad drives it by itself; other: given by someone else; absent.
+            else if (f[0] === 'id' && f.length >= 3) o.ids.push({ id: f[1], state: f[2], registered: f[2] === 'added' || f[2] === 'other' });
             else if (f[0] === 'iface' && f.length >= 8) {
                 o.ifaces.push({ name: f[1], id: f[2], kind: f[3], driver: f[4] === '-' ? null : f[4],
                     event: f[5] === '-' ? null : f[5], product: f[6] === '-' ? null : f[6], input: f[7] === '-' ? null : f[7] });
@@ -140,7 +141,8 @@ module.exports = function (ctx) {
             stopped = true;
             clearTimeout(timer);
             timer = null;
-            // Gives the TV back as it was: pads in XInput mode with these ids have no driver again.
+            // Gives the TV back as it was: the ids this Shard gave are taken back, and pads with them have no driver
+            // again. Ids xpad drives by itself, or that something else gave it, are not touched (tv.sh).
             runOn('remove', ids()).catch(function () {});
         },
         status: function () {

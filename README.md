@@ -19,7 +19,10 @@ forgets it at every restart, which is why it is a Shard: Vetro starts it again a
   one) stay with `usbhid`.
 - If `xpad` ever takes a second vendor interface of the same device besides the pad one (`ff/5d/01`), the Shard lets it
   go, so it doesn't show up as a second pad that never moves.
-- Switching the Shard off takes the ids back and releases the devices.
+- Ids that `xpad` already drives by itself (in its own table, or with a device it took without `new_id`) are left
+  alone, and so are ids that something else gave it. The Shard notes the ids it gives in `/tmp` (emptied at restart).
+- Switching the Shard off takes back only the ids it gave, releases those devices and has the kernel match them again,
+  so a driver that takes them by itself still does.
 - The Shard's page lists the controllers plugged in (id, mode, driver, input node) and lets you add the id of any other
   XInput pad the TV ignores.
 
@@ -35,15 +38,16 @@ The commands it runs as root are listed in [`xinput-pads/README.md`](xinput-pads
 
 ## Tested on
 
-Samsung TV, Tizen 9.0 (firmware T-KSU2ECDEUC-0090, kernel 5.4.77, armv7l), Vetro 0.7.5, GameSir T4 Lite receiver:
+Samsung TU55CU7105KXXC (Crystal UHD CU7105, 55", 2023), Tizen 9.0 (firmware T-KSU2ECDEUC-0090, kernel 5.4.77, armv7l), Vetro 0.7.5, GameSir T4 Lite receiver:
 
 - in XInput mode `xpad` takes interface 0 (`ff/5d/01`) as "Generic X-Box pad" with force feedback; interfaces 1 and 2
   (HID) stay with `usbhid`; no extra pads;
 - the node is `0666`, and Vibelight 1.1.0 reads it directly: triggers on Z/RZ, rumble on, controller 1 on the PC as an
   Xbox pad.
 
-These results come from `tv.sh` run by hand as root over SSH; the Shard itself was checked with `vetro-plugin.cjs check`
-and the test below, and has not been installed through Vetro's dashboard yet.
+These results come from version 0.1.1's `tv.sh` run by hand as root over SSH; the Shard itself was checked with
+`vetro-plugin.cjs check` and the tests below, and has not been installed through Vetro's dashboard yet. Version 0.1.2
+(take back only the ids it gave, leave alone the ids `xpad` drives by itself) is tested only against a fake `/sys`.
 
 ## Build and test
 
