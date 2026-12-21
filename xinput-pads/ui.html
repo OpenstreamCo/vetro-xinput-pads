@@ -28,7 +28,7 @@
 <h1>XInput pads</h1>
 <p class="muted">Gives the TV's <code>xpad</code> driver the controllers in XInput mode that it doesn't know by their USB id,
 so they work as Xbox 360 pads: analog triggers, D-pad, Guide and rumble. Given again after every TV restart; switching the
-Shard off takes them back.</p>
+Shard off takes back the ones it gave. Ids that <code>xpad</code> already knows are left alone.</p>
 <p id="summary">Reading the TV…</p>
 <p id="error" class="bad" role="alert"></p>
 
@@ -99,12 +99,14 @@ Shard off takes them back.</p>
     var ids = el('ids');
     ids.innerHTML = '';
     var states = {};
-    (s.ids || []).forEach(function (x) { states[x.id] = x.registered; });
+    (s.ids || []).forEach(function (x) { states[x.id] = x.state; });
+    var LABELS = { added: 'given to xpad', builtin: 'xpad knows it already: left alone',
+      other: 'given to xpad by something else: left alone' };
     configured.forEach(function (id) {
       var r = document.createElement('tr');
       cell(r, code(id));
       var st = states[id];
-      cell(r, st ? 'given to xpad' : s.running ? 'not given yet' : 'not given (Shard off)', st ? 'ok' : 'warn');
+      cell(r, LABELS[st] || (s.running ? 'not given yet' : 'not given (Shard off)'), LABELS[st] ? 'ok' : 'warn');
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Remove';

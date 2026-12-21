@@ -1,7 +1,7 @@
 {
   "id": "xinput-pads",
   "name": "XInput pads",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 1,
   "permissions": [
     "exec"

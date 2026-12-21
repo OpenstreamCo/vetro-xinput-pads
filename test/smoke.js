@@ -14,7 +14,7 @@ var ctx = {
         var args = cmd.split('vetro-xinput-pads ')[1];
         calls.push(args);
         var mode = args.split(' ')[0], ids = args.split(' ').slice(1);
-        var out = 'xpad\tloaded\n' + ids.map(function (i) { return 'id\t' + i + '\t' + (mode === 'apply' ? 'registered' : 'absent'); }).join('\n') +
+        var out = 'xpad\tloaded\n' + ids.map(function (i) { return 'id\t' + i + '\t' + (mode === 'apply' ? 'added' : 'absent'); }).join('\n') +
             '\niface\t3-1.1:1.0\t3537:1040\tff/5d/01\txpad\tevent17\tXBOX 360 For Windows\tGeneric X-Box pad\n' +
             (mode === 'apply' ? 'did\tgave xpad 3537:1040\n' : '');
         return new Promise(function (resolve) { setTimeout(function () { resolve({ stdout: out, stderr: '' }); }, 10); });
